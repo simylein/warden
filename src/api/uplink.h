@@ -23,6 +23,7 @@ typedef struct uplink_t {
 	uint8_t sf;
 	uint8_t cr;
 	bool crc;
+	bool mic;
 	uint8_t tx_power;
 	uint8_t preamble_len;
 	time_t received_at;
@@ -53,6 +54,7 @@ typedef struct uplink_row_t {
 	uint16_t sf;
 	uint16_t cr;
 	uint16_t crc;
+	uint16_t mic;
 	uint16_t tx_power;
 	uint16_t preamble_len;
 	uint16_t received_at;

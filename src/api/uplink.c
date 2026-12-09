@@ -34,10 +34,11 @@ const uplink_row_t uplink_row = {
 		.sf = 81,
 		.cr = 82,
 		.crc = 83,
-		.tx_power = 84,
-		.preamble_len = 85,
-		.received_at = 86,
-		.size = 94,
+		.mic = 84,
+		.tx_power = 85,
+		.preamble_len = 86,
+		.received_at = 87,
+		.size = 95,
 };
 
 uint16_t uplink_select(octet_t *db, bwt_t *bwt, uplink_query_t *query, response_t *response, uint8_t *uplinks_len) {
@@ -123,6 +124,7 @@ uint16_t uplink_select(octet_t *db, bwt_t *bwt, uplink_query_t *query, response_
 			uint8_t sf = octet_uint8_read(&db->table[index * uplink_row.size], uplink_row.sf);
 			uint8_t cr = octet_uint8_read(&db->table[index * uplink_row.size], uplink_row.cr);
 			bool crc = octet_bool_read(&db->table[index * uplink_row.size], uplink_row.crc);
+			bool mic = octet_bool_read(&db->table[index * uplink_row.size], uplink_row.mic);
 			uint8_t tx_power = octet_uint8_read(&db->table[index * uplink_row.size], uplink_row.tx_power);
 			uint8_t preamble_len = octet_uint8_read(&db->table[index * uplink_row.size], uplink_row.preamble_len);
 			time_t received_at = (time_t)octet_uint64_read(&db->table[index * uplink_row.size], uplink_row.received_at);
@@ -140,6 +142,7 @@ uint16_t uplink_select(octet_t *db, bwt_t *bwt, uplink_query_t *query, response_
 			body_write(response, &sf, sizeof(sf));
 			body_write(response, &cr, sizeof(cr));
 			body_write(response, &crc, sizeof(crc));
+			body_write(response, &mic, sizeof(mic));
 			body_write(response, &tx_power, sizeof(tx_power));
 			body_write(response, &preamble_len, sizeof(preamble_len));
 			body_write(response, (uint64_t[]){hton64((uint64_t)received_at)}, sizeof(received_at));
@@ -215,6 +218,7 @@ uint16_t uplink_select_by_device(octet_t *db, device_t *device, uplink_query_t *
 		uint8_t sf = octet_uint8_read(db->row, uplink_row.sf);
 		uint8_t cr = octet_uint8_read(db->row, uplink_row.cr);
 		bool crc = octet_bool_read(db->row, uplink_row.crc);
+		bool mic = octet_bool_read(db->row, uplink_row.mic);
 		uint8_t tx_power = octet_uint8_read(db->row, uplink_row.tx_power);
 		uint8_t preamble_len = octet_uint8_read(db->row, uplink_row.preamble_len);
 		time_t received_at = (time_t)octet_uint64_read(db->row, uplink_row.received_at);
@@ -230,6 +234,7 @@ uint16_t uplink_select_by_device(octet_t *db, device_t *device, uplink_query_t *
 		body_write(response, &sf, sizeof(sf));
 		body_write(response, &cr, sizeof(cr));
 		body_write(response, &crc, sizeof(crc));
+		body_write(response, &mic, sizeof(mic));
 		body_write(response, &tx_power, sizeof(tx_power));
 		body_write(response, &preamble_len, sizeof(preamble_len));
 		body_write(response, (uint64_t[]){hton64((uint64_t)received_at)}, sizeof(received_at));
@@ -529,6 +534,12 @@ int uplink_parse(uplink_t *uplink, request_t *request) {
 	}
 	uplink->crc = *(bool *)body_read(request, sizeof(uplink->crc));
 
+	if (request->body.len < request->body.pos + sizeof(uplink->mic)) {
+		debug("missing mic on uplink\n");
+		return -1;
+	}
+	uplink->mic = *(bool *)body_read(request, sizeof(uplink->mic));
+
 	if (request->body.len < request->body.pos + sizeof(uplink->tx_power)) {
 		debug("missing tx power on uplink\n");
 		return -1;
@@ -669,6 +680,7 @@ uint16_t uplink_insert(octet_t *db, uplink_t *uplink) {
 	octet_uint8_write(db->row, uplink_row.sf, uplink->sf);
 	octet_uint8_write(db->row, uplink_row.cr, uplink->cr);
 	octet_bool_write(db->row, uplink_row.crc, uplink->crc);
+	octet_bool_write(db->row, uplink_row.mic, uplink->mic);
 	octet_uint8_write(db->row, uplink_row.tx_power, uplink->tx_power);
 	octet_uint8_write(db->row, uplink_row.preamble_len, uplink->preamble_len);
 	octet_uint64_write(db->row, uplink_row.received_at, (uint64_t)uplink->received_at);
